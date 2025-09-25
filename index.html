@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced OCR Image Search Tool</title>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.0.3/dist/tesseract.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        
+        .description {
+            color: #7f8c8d;
+            margin-bottom: 20px;
+        }
+        
+        .upload-section {
+            background-color: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .drop-area {
+            border: 3px dashed #3498db;
+            border-radius: 8px;
+            padding: 40px 20px;
+            margin: 20px 0;
+            transition: all 0.3s;
+            background-color: #ecf0f1;
+        }
+        
+        .drop-area.highlight {
+            background-color: #d6eaf8;
+            border-color: #2980b9;
+        }
+        
+        .drop-area p {
+            margin-bottom: 15px;
+            color: #7f8c8d;
+        }
+        
+        .btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        
+        .btn:hover {
+            background-color: #2980b9;
+        }
+        
+        .btn:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+        }
+        
+        .language-selector {
+            margin: 15px 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .language-selector select {
+            padding: 8px 12px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+            font-size: 14px;
+        }
+        
+        .search-section {
+            background-color: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+        
+        .search-box {
+            display: flex;
+            margin-bottom: 20px;
+        }
+        
+        .search-input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px 0 0 5px;
+            font-size: 16px;
+        }
+        
+        .search-btn {
+            border-radius: 0 5px 5px 0;
+        }
+        
+        .search-options {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .option-label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .results-section {
+            background-color: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .result-card {
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            overflow: hidden;
+            transition: transform 0.3s;
+        }
+        
+        .result-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .result-image {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .result-content {
+            padding: 15px;
+        }
+        
+        .result-text {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #7f8c8d;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+        }
+        
+        .progress-bar {
+            height: 10px;
+            background-color: #ecf0f1;
+            border-radius: 5px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+        
+        .progress {
+            height: 100%;
+            background-color: #3498db;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .status {
+            text-align: center;
+            margin: 10px 0;
+            font-weight: 500;
+        }
+        
+        .highlight-text {
+            background-color: #ffeaa7;
+            padding: 2px 0;
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 30px;
+            color: #7f8c8d;
+        }
+        
+        .match-info {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #3498db;
+        }
+        
+        @media (max-width: 768px) {
+            .results-grid {
+                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            }
+            
+            .search-options {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Enhanced OCR Image Search Tool</h1>
+            <p class="description">Upload images, extract text with OCR, and search through your images - now with Czech language support</p>
+        </header>
+        
+        <section class="upload-section">
+            <h2>Upload Images</h2>
+            <div class="language-selector">
+                <label for="languageSelect">OCR Language:</label>
+                <select id="languageSelect">
+                    <option value="eng">English</option>
+                    <option value="ces">Czech</option>
+                    <option value="eng+ces">English + Czech</option>
+                </select>
+            </div>
+            <div class="drop-area" id="dropArea">
+                <p>Drag & drop images here</p>
+                <p>or</p>
+                <input type="file" id="fileInput" accept="image/*" multiple style="display: none;">
+                <button class="btn" id="browseBtn">Browse Files</button>
+            </div>
+            <div class="progress-bar">
+                <div class="progress" id="progressBar"></div>
+            </div>
+            <p class="status" id="status">Ready to process images</p>
+            <button class="btn" id="processBtn" disabled>Process Images with OCR</button>
+        </section>
+        
+        <section class="search-section">
+            <h2>Search</h2>
+            <div class="search-box">
+                <input type="text" class="search-input" id="searchInput" placeholder="Enter text or sentence to search..." disabled>
+                <button class="btn search-btn" id="searchBtn" disabled>Search</button>
+            </div>
+            <div class="search-options">
+                <label class="option-label">
+                    <input type="radio" name="searchType" id="fuzzySearch" checked>
+                    Fuzzy sentence matching
+                </label>
+                <label class="option-label">
+                    <input type="radio" name="searchType" id="exactSearch">
+                    Exact phrase matching
+                </label>
+                <label class="option-label">
+                    <input type="radio" name="searchType" id="wordSearch">
+                    Individual word matching
+                </label>
+            </div>
+        </section>
+        
+        <section class="results-section">
+            <h2>Results</h2>
+            <div class="results-grid" id="resultsContainer">
+                <div class="no-results">No results yet. Upload and process images first, then search.</div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Elements
+            const dropArea = document.getElementById('dropArea');
+            const fileInput = document.getElementById('fileInput');
+            const browseBtn = document.getElementById('browseBtn');
+            const processBtn = document.getElementById('processBtn');
+            const progressBar = document.getElementById('progressBar');
+            const statusText = document.getElementById('status');
+            const searchInput = document.getElementById('searchInput');
+            const searchBtn = document.getElementById('searchBtn');
+            const resultsContainer = document.getElementById('resultsContainer');
+            const fuzzySearch = document.getElementById('fuzzySearch');
+            const exactSearch = document.getElementById('exactSearch');
+            const wordSearch = document.getElementById('wordSearch');
+            const languageSelect = document.getElementById('languageSelect');
+            
+            // State
+            let uploadedImages = [];
+            let processedData = [];
+            
+            // Event Listeners
+            browseBtn.addEventListener('click', () => fileInput.click());
+            
+            fileInput.addEventListener('change', handleFileSelect);
+            
+            dropArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropArea.classList.add('highlight');
+            });
+            
+            dropArea.addEventListener('dragleave', () => {
+                dropArea.classList.remove('highlight');
+            });
+            
+            dropArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropArea.classList.remove('highlight');
+                
+                const files = e.dataTransfer.files;
+                handleFiles(files);
+            });
+            
+            processBtn.addEventListener('click', processImages);
+            
+            searchBtn.addEventListener('click', performSearch);
+            
+            searchInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    performSearch();
+                }
+            });
+            
+            // Functions
+            function handleFileSelect(e) {
+                const files = e.target.files;
+                handleFiles(files);
+            }
+            
+            function handleFiles(files) {
+                for (let i = 0; i < files.length; i++) {
+                    const file = files[i];
+                    if (file.type.startsWith('image/')) {
+                        uploadedImages.push(file);
+                    }
+                }
+                
+                if (uploadedImages.length > 0) {
+                    statusText.textContent = `${uploadedImages.length} image(s) ready for processing`;
+                    processBtn.disabled = false;
+                }
+            }
+            
+            async function processImages() {
+                if (uploadedImages.length === 0) return;
+                
+                processBtn.disabled = true;
+                processedData = [];
+                
+                const selectedLanguage = languageSelect.value;
+                statusText.textContent = `Processing images with OCR (${selectedLanguage})...`;
+                
+                for (let i = 0; i < uploadedImages.length; i++) {
+                    const file = uploadedImages[i];
+                    
+                    // Update progress
+                    const progress = ((i + 1) / uploadedImages.length) * 100;
+                    progressBar.style.width = `${progress}%`;
+                    statusText.textContent = `Processing image ${i + 1} of ${uploadedImages.length} (${selectedLanguage})`;
+                    
+                    try {
+                        // Perform OCR with selected language
+                        const result = await Tesseract.recognize(
+                            file,
+                            selectedLanguage,
+                            { logger: m => console.log(m) }
+                        );
+                        
+                        // Store the result
+                        processedData.push({
+                            image: file,
+                            text: result.data.text,
+                            confidence: result.data.confidence
+                        });
+                    } catch (error) {
+                        console.error(`Error processing ${file.name}:`, error);
+                        statusText.textContent = `Error processing ${file.name}. See console for details.`;
+                    }
+                }
+                
+                statusText.textContent = `Processing complete. Processed ${processedData.length} images.`;
+                searchInput.disabled = false;
+                searchBtn.disabled = false;
+                
+                // Perform an initial search with empty query to show all images
+                performSearch();
+            }
+            
+            function performSearch() {
+                const query = searchInput.value.trim();
+                
+                // Clear previous results
+                resultsContainer.innerHTML = '';
+                
+                if (processedData.length === 0) {
+                    resultsContainer.innerHTML = '<div class="no-results">No images processed yet.</div>';
+                    return;
+                }
+                
+                let hasResults = false;
+                
+                // Filter and display results based on search type
+                processedData.forEach(item => {
+                    let matches = false;
+                    let matchInfo = '';
+                    
+                    if (!query) {
+                        // If no query, show all items
+                        matches = true;
+                    } else if (exactSearch.checked) {
+                        // Exact phrase matching
+                        const lowerText = item.text.toLowerCase();
+                        const lowerQuery = query.toLowerCase();
+                        matches = lowerText.includes(lowerQuery);
+                        
+                        if (matches) {
+                            const index = lowerText.indexOf(lowerQuery);
+                            const context = item.text.substring(Math.max(0, index - 20), index + query.length + 20);
+                            matchInfo = `Exact phrase match`;
+                        }
+                    } else if (fuzzySearch.checked) {
+                        // Fuzzy sentence matching
+                        matches = fuzzyMatch(item.text, query);
+                        
+                        if (matches) {
+                            matchInfo = `Fuzzy sentence match (${calculateSimilarity(item.text, query)}% similar)`;
+                        }
+                    } else if (wordSearch.checked) {
+                        // Individual word matching (original behavior)
+                        const words = query.toLowerCase().split(/\s+/);
+                        const text = item.text.toLowerCase();
+                        
+                        matches = words.every(word => 
+                            word.length > 0 && text.includes(word)
+                        );
+                        
+                        if (matches) {
+                            matchInfo = `All words found`;
+                        }
+                    }
+                    
+                    if (matches) {
+                        hasResults = true;
+                        
+                        // Create result card
+                        const card = document.createElement('div');
+                        card.className = 'result-card';
+                        
+                        // Create image element
+                        const img = document.createElement('img');
+                        img.src = URL.createObjectURL(item.image);
+                        img.alt = 'Processed image';
+                        img.className = 'result-image';
+                        
+                        // Create content area
+                        const content = document.createElement('div');
+                        content.className = 'result-content';
+                        
+                        // Create filename element
+                        const fileName = document.createElement('h3');
+                        fileName.textContent = item.image.name;
+                        
+                        // Create text preview with highlighted search terms
+                        const textPreview = document.createElement('p');
+                        textPreview.className = 'result-text';
+                        
+                        if (query) {
+                            // Highlight the search terms in the text
+                            let highlightedText = item.text;
+                            
+                            if (exactSearch.checked) {
+                                // Highlight exact phrase
+                                const regex = new RegExp(query, 'gi');
+                                highlightedText = item.text.replace(regex, match => 
+                                    `<span class="highlight-text">${match}</span>`
+                                );
+                            } else if (wordSearch.checked) {
+                                // Highlight individual words
+                                const words = query.split(/\s+/);
+                                words.forEach(word => {
+                                    if (word.length > 0) {
+                                        const regex = new RegExp(word, 'gi');
+                                        highlightedText = highlightedText.replace(regex, match => 
+                                            `<span class="highlight-text">${match}</span>`
+                                        );
+                                    }
+                                });
+                            } else if (fuzzySearch.checked) {
+                                // For fuzzy matching, highlight the query terms
+                                const words = query.split(/\s+/);
+                                words.forEach(word => {
+                                    if (word.length > 2) { // Only highlight words longer than 2 characters
+                                        const regex = new RegExp(word, 'gi');
+                                        highlightedText = highlightedText.replace(regex, match => 
+                                            `<span class="highlight-text">${match}</span>`
+                                        );
+                                    }
+                                });
+                            }
+                            
+                            textPreview.innerHTML = highlightedText;
+                        } else {
+                            textPreview.textContent = item.text.substring(0, 200) + 
+                                (item.text.length > 200 ? '...' : '');
+                        }
+                        
+                        // Confidence indicator
+                        const confidence = document.createElement('p');
+                        confidence.innerHTML = `<strong>Confidence:</strong> ${item.confidence.toFixed(2)}%`;
+                        
+                        // Match info
+                        if (matchInfo) {
+                            const matchElement = document.createElement('p');
+                            matchElement.className = 'match-info';
+                            matchElement.textContent = matchInfo;
+                            content.appendChild(matchElement);
+                        }
+                        
+                        // Assemble the card
+                        content.appendChild(fileName);
+                        content.appendChild(confidence);
+                        content.appendChild(textPreview);
+                        
+                        card.appendChild(img);
+                        card.appendChild(content);
+                        
+                        resultsContainer.appendChild(card);
+                    }
+                });
+                
+                if (!hasResults) {
+                    resultsContainer.innerHTML = '<div class="no-results">No images match your search.</div>';
+                }
+            }
+            
+            // Fuzzy matching function for sentences
+            function fuzzyMatch(text, query) {
+                const cleanText = text.toLowerCase().replace(/[^\w\s]/g, '');
+                const cleanQuery = query.toLowerCase().replace(/[^\w\s]/g, '');
+                
+                // If the query is very short, use contains
+                if (cleanQuery.length < 5) {
+                    return cleanText.includes(cleanQuery);
+                }
+                
+                // Calculate similarity percentage
+                const similarity = calculateSimilarity(cleanText, cleanQuery);
+                
+                // Consider it a match if similarity is above 70%
+                return similarity > 70;
+            }
+            
+            // Calculate similarity between two strings
+            function calculateSimilarity(str1, str2) {
+                const longer = str1.length > str2.length ? str1 : str2;
+                const shorter = str1.length > str2.length ? str2 : str1;
+                
+                // Check if the shorter string is contained in the longer one
+                if (longer.includes(shorter)) {
+                    return 100;
+                }
+                
+                // Calculate edit distance-based similarity
+                const editDistance = calculateEditDistance(str1, str2);
+                const maxLength = Math.max(str1.length, str2.length);
+                
+                if (maxLength === 0) return 100;
+                
+                return (1 - editDistance / maxLength) * 100;
+            }
+            
+            // Calculate Levenshtein edit distance
+            function calculateEditDistance(a, b) {
+                if (a.length === 0) return b.length;
+                if (b.length === 0) return a.length;
+                
+                const matrix = [];
+                
+                // Initialize matrix
+                for (let i = 0; i <= b.length; i++) {
+                    matrix[i] = [i];
+                }
+                
+                for (let j = 0; j <= a.length; j++) {
+                    matrix[0][j] = j;
+                }
+                
+                // Fill in the matrix
+                for (let i = 1; i <= b.length; i++) {
+                    for (let j = 1; j <= a.length; j++) {
+                        if (b.charAt(i-1) === a.charAt(j-1)) {
+                            matrix[i][j] = matrix[i-1][j-1];
+                        } else {
+                            matrix[i][j] = Math.min(
+                                matrix[i-1][j-1] + 1, // substitution
+                                Math.min(
+                                    matrix[i][j-1] + 1, // insertion
+                                    matrix[i-1][j] + 1  // deletion
+                                )
+                            );
+                        }
+                    }
+                }
+                
+                return matrix[b.length][a.length];
+            }
+        });
+    </script>
+</body>
+</html>
